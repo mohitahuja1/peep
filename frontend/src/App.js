@@ -778,10 +778,26 @@ const Dashboard = () => {
           {/* Emissions Tab */}
           <TabsContent value="emissions">
             <div className="space-y-6">
+              {/* Data Source Warning */}
+              <Card className="border-red-200 bg-red-50">
+                <CardContent className="pt-4">
+                  <div className="flex items-center space-x-2">
+                    <AlertTriangle className="h-5 w-5 text-red-600" />
+                    <div>
+                      <p className="font-medium text-red-800">Enhanced Carbon Model</p>
+                      <p className="text-sm text-red-600">
+                        Based on Dubai's energy mix, industrial data, and IPCC carbon factors.
+                        Real-time facility-level emissions require direct industrial monitoring access.
+                      </p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
               <Card>
                 <CardHeader>
-                  <CardTitle>CO₂ Emissions Trends</CardTitle>
-                  <CardDescription>Total carbon emissions over time</CardDescription>
+                  <CardTitle>Dubai CO₂ Emissions Trends</CardTitle>
+                  <CardDescription>Total carbon emissions based on energy consumption and activity data</CardDescription>
                 </CardHeader>
                 <CardContent>
                   <ResponsiveContainer width="100%" height={300}>
@@ -805,8 +821,8 @@ const Dashboard = () => {
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 <Card>
                   <CardHeader>
-                    <CardTitle>Emissions by Source</CardTitle>
-                    <CardDescription>Breakdown by emission source</CardDescription>
+                    <CardTitle>Emissions by Major Sector</CardTitle>
+                    <CardDescription>CO₂ sources breakdown (tons)</CardDescription>
                   </CardHeader>
                   <CardContent>
                     <ResponsiveContainer width="100%" height={250}>
@@ -816,9 +832,9 @@ const Dashboard = () => {
                         <YAxis />
                         <Tooltip />
                         <Legend />
-                        <Bar dataKey="transport_emissions" stackId="a" fill="#DC2626" name="Transport" />
-                        <Bar dataKey="industrial_emissions" stackId="a" fill="#F59E0B" name="Industrial" />
-                        <Bar dataKey="building_emissions" stackId="a" fill="#8B5CF6" name="Buildings" />
+                        <Bar dataKey="transport_emissions" stackId="a" fill="#DC2626" name="Transport (28%)" />
+                        <Bar dataKey="industrial_emissions" stackId="a" fill="#F59E0B" name="Industrial (35%)" />
+                        <Bar dataKey="building_emissions" stackId="a" fill="#8B5CF6" name="Buildings (25%)" />
                       </BarChart>
                     </ResponsiveContainer>
                   </CardContent>
@@ -826,8 +842,8 @@ const Dashboard = () => {
 
                 <Card>
                   <CardHeader>
-                    <CardTitle>Renewable Energy Impact</CardTitle>
-                    <CardDescription>CO₂ offset by renewable sources</CardDescription>
+                    <CardTitle>Carbon Offset from Renewables</CardTitle>
+                    <CardDescription>CO₂ emissions avoided through clean energy</CardDescription>
                   </CardHeader>
                   <CardContent>
                     <ResponsiveContainer width="100%" height={250}>
@@ -848,6 +864,138 @@ const Dashboard = () => {
                   </CardContent>
                 </Card>
               </div>
+
+              {/* Granular Emissions Sources */}
+              <Card>
+                <CardHeader>
+                  <CardTitle>Detailed CO₂ Emissions Sources in Dubai</CardTitle>
+                  <CardDescription>Granular breakdown by specific emission sources and facilities</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    {/* Transport Emissions Detail */}
+                    <div>
+                      <h3 className="font-semibold mb-4 text-red-600">Transport Emissions (28% of total)</h3>
+                      <div className="space-y-3">
+                        <div className="border-l-4 border-red-500 pl-3">
+                          <h4 className="font-medium">Road Transport</h4>
+                          <div className="text-sm text-gray-600 space-y-1">
+                            <p>• Private vehicles: ~18% of total emissions</p>
+                            <p>• Commercial trucks & delivery: ~6%</p>
+                            <p>• Public buses: ~2%</p>
+                            <p>• Motorcycles & taxis: ~2%</p>
+                          </div>
+                        </div>
+                        <div className="border-l-4 border-orange-500 pl-3">
+                          <h4 className="font-medium">Aviation</h4>
+                          <div className="text-sm text-gray-600">
+                            <p>• Dubai International Airport operations</p>
+                            <p>• Al Maktoum International Airport</p>
+                          </div>
+                        </div>
+                        <div className="border-l-4 border-blue-500 pl-3">
+                          <h4 className="font-medium">Marine Transport</h4>
+                          <div className="text-sm text-gray-600">
+                            <p>• Port Rashid cargo operations</p>
+                            <p>• Jebel Ali Port shipping</p>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Industrial Emissions Detail */}
+                    <div>
+                      <h3 className="font-semibold mb-4 text-orange-600">Industrial Emissions (35% of total)</h3>
+                      <div className="space-y-3">
+                        <div className="border-l-4 border-gray-500 pl-3">
+                          <h4 className="font-medium">Power Generation</h4>
+                          <div className="text-sm text-gray-600 space-y-1">
+                            <p>• DEWA Jebel Ali Power Plant: ~20%</p>
+                            <p>• Hassyan Clean Coal Plant: ~8%</p>
+                            <p>• District cooling plants: ~4%</p>
+                          </div>
+                        </div>
+                        <div className="border-l-4 border-yellow-500 pl-3">
+                          <h4 className="font-medium">Manufacturing</h4>
+                          <div className="text-sm text-gray-600 space-y-1">
+                            <p>• Dubai Industrial City facilities</p>
+                            <p>• Al Quoz industrial area</p>
+                            <p>• JAFZA manufacturing plants</p>
+                          </div>
+                        </div>
+                        <div className="border-l-4 border-pink-500 pl-3">
+                          <h4 className="font-medium">Petrochemicals & Refining</h4>
+                          <div className="text-sm text-gray-600">
+                            <p>• ENOC refinery operations</p>
+                            <p>• Chemical processing facilities</p>
+                          </div>
+                        </div>
+                        <div className="border-l-4 border-green-500 pl-3">
+                          <h4 className="font-medium">Construction Materials</h4>
+                          <div className="text-sm text-gray-600">
+                            <p>• Cement production (DUCEM, RAK Cement)</p>
+                            <p>• Steel & aluminum processing</p>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Building Emissions */}
+                  <div className="mt-6">
+                    <h3 className="font-semibold mb-4 text-purple-600">Building Emissions (25% of total)</h3>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      <div className="border rounded-lg p-3">
+                        <h4 className="font-medium">Residential Buildings</h4>
+                        <div className="text-sm text-gray-600 mt-2">
+                          <p>• Air conditioning: ~60% of building emissions</p>
+                          <p>• Water heating: ~20%</p>
+                          <p>• Lighting & appliances: ~20%</p>
+                        </div>
+                      </div>
+                      <div className="border rounded-lg p-3">
+                        <h4 className="font-medium">Commercial Buildings</h4>
+                        <div className="text-sm text-gray-600 mt-2">
+                          <p>• Shopping malls (Dubai Mall, Mall of Emirates)</p>
+                          <p>• Office towers (DIFC, Business Bay)</p>
+                          <p>• Hotels & hospitality sector</p>
+                        </div>
+                      </div>
+                      <div className="border rounded-lg p-3">
+                        <h4 className="font-medium">Government Buildings</h4>
+                        <div className="text-sm text-gray-600 mt-2">
+                          <p>• Dubai Municipality facilities</p>
+                          <p>• Schools & universities</p>
+                          <p>• Healthcare facilities</p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Carbon Intensity Factors */}
+                  <div className="mt-6 p-4 bg-gray-50 rounded-lg">
+                    <h4 className="font-semibold mb-2">Carbon Intensity Factors Used</h4>
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+                      <div>
+                        <span className="font-medium">Natural Gas:</span>
+                        <p>0.202 kg CO₂/kWh</p>
+                      </div>
+                      <div>
+                        <span className="font-medium">Coal:</span>
+                        <p>0.341 kg CO₂/kWh</p>
+                      </div>
+                      <div>
+                        <span className="font-medium">Gasoline:</span>
+                        <p>2.31 kg CO₂/liter</p>
+                      </div>
+                      <div>
+                        <span className="font-medium">Diesel:</span>
+                        <p>2.68 kg CO₂/liter</p>
+                      </div>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
             </div>
           </TabsContent>
         </Tabs>
