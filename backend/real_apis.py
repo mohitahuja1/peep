@@ -390,50 +390,70 @@ class RealEnvironmentalData:
             
             headers = {"auth-token": self.electricitymaps_token}
             
-            # Get current energy data for UAE
-            current_url = f"{self.electricitymaps_base}/v3/state/{self.electricitymaps_zone}"
+            # Get power breakdown data for UAE
+            power_url = f"{self.electricitymaps_base}/v3/power-breakdown/latest?zone={self.electricitymaps_zone}"
+            carbon_url = f"{self.electricitymaps_base}/v3/carbon-intensity/latest?zone={self.electricitymaps_zone}"
             
-            async with self.session.get(current_url, headers=headers) as response:
-                if response.status != 200:
-                    error_text = await response.text()
-                    logger.warning(f"ElectricityMaps API returned status {response.status}: {error_text}")
+            # Fetch power breakdown data
+            async with self.session.get(power_url, headers=headers) as power_response:
+                if power_response.status != 200:
+                    error_text = await power_response.text()
+                    logger.warning(f"ElectricityMaps power breakdown API returned status {power_response.status}: {error_text}")
                     enhanced_data = self._generate_enhanced_energy_data()
                     
-                    if response.status == 401:
+                    if power_response.status == 401:
                         enhanced_data["source"] = "Enhanced Dubai Energy Model (ElectricityMaps: UAE zone access requires Pro subscription)"
                     else:
-                        enhanced_data["source"] = f"Enhanced Dubai Energy Model (ElectricityMaps API Error: {response.status})"
+                        enhanced_data["source"] = f"Enhanced Dubai Energy Model (ElectricityMaps API Error: {power_response.status})"
                     return enhanced_data
                 
-                data = await response.json()
+                power_data = await power_response.json()
+                
+                # Fetch carbon intensity data
+                carbon_intensity = 450  # Default fallback
+                try:
+                    async with self.session.get(carbon_url, headers=headers) as carbon_response:
+                        if carbon_response.status == 200:
+                            carbon_data = await carbon_response.json()
+                            carbon_intensity = carbon_data.get("carbonIntensity", 450)
+                except Exception as e:
+                    logger.warning(f"Could not fetch carbon intensity: {e}")
                 
                 # Extract real energy data from ElectricityMaps response
-                total_consumption = data.get("consumption", 0)  # MW
-                total_production = data.get("production", {})
+                total_consumption = power_data.get("powerConsumptionTotal", 0)  # MW
+                total_production = power_data.get("powerProductionTotal", 0)  # MW
+                production_breakdown = power_data.get("powerProductionBreakdown", {})
+                consumption_breakdown = power_data.get("powerConsumptionBreakdown", {})
                 
-                # Calculate renewable percentage from production breakdown
-                renewable_sources = ["solar", "wind", "hydro", "nuclear", "geothermal", "biomass"]
-                renewable_production = sum(total_production.get(source, 0) for source in renewable_sources)
-                total_production_value = sum(total_production.values()) if total_production else 1
-                renewable_percentage = (renewable_production / total_production_value * 100) if total_production_value > 0 else 0
+                # Get renewable and fossil-free percentages
+                renewable_percentage = power_data.get("renewablePercentage", 0) * 100 if power_data.get("renewablePercentage") else 0
+                fossil_free_percentage = power_data.get("fossilFreePercentage", 0) * 100 if power_data.get("fossilFreePercentage") else 0
                 
-                # Get carbon intensity
-                carbon_intensity = data.get("carbonIntensity", 450)  # gCO2eq/kWh
+                # Extract production by source from breakdown
+                gas_generation = production_breakdown.get("gas", 0)
+                solar_generation = production_breakdown.get("solar", 0)
+                nuclear_generation = production_breakdown.get("nuclear", 0)
+                oil_generation = production_breakdown.get("oil", 0)
+                wind_generation = production_breakdown.get("wind", 0)
                 
-                # Extract production by source
-                gas_generation = total_production.get("gas", 0)
-                solar_generation = total_production.get("solar", 0)
-                nuclear_generation = total_production.get("nuclear", 0)
-                oil_generation = total_production.get("oil", 0)
+                # Calculate sectoral breakdown using consumption breakdown if available
+                residential = consumption_breakdown.get("residential", total_consumption * 0.42)
+                commercial = consumption_breakdown.get("commercial", total_consumption * 0.33)
+                industrial = consumption_breakdown.get("industrial", total_consumption * 0.25)
                 
-                # Calculate sectoral breakdown (estimated based on UAE patterns)
-                residential = total_consumption * 0.42  # 42% residential
-                commercial = total_consumption * 0.33   # 33% commercial
-                industrial = total_consumption * 0.25   # 25% industrial
+                # If consumption breakdown not available, use estimates
+                if not consumption_breakdown:
+                    residential = total_consumption * 0.42  # 42% residential
+                    commercial = total_consumption * 0.33   # 33% commercial
+                    industrial = total_consumption * 0.25   # 25% industrial
+                
+                data_timestamp = power_data.get("datetime", "")
+                updated_at = power_data.get("updatedAt", "")
                 
                 result = {
                     "total_consumption": round(total_consumption, 2),
                     "renewable_percentage": round(renewable_percentage, 2),
+                    "fossil_free_percentage": round(fossil_free_percentage, 2),
                     "peak_demand": round(total_consumption * 1.15, 2),  # Estimated peak
                     "residential": round(residential, 2),
                     "commercial": round(commercial, 2),
@@ -442,14 +462,18 @@ class RealEnvironmentalData:
                     "solar_generation": round(solar_generation, 2),
                     "nuclear_generation": round(nuclear_generation, 2),
                     "oil_generation": round(oil_generation, 2),
+                    "wind_generation": round(wind_generation, 2),
                     "carbon_intensity": round(carbon_intensity, 1),
-                    "total_production": round(total_production_value, 2),
-                    "production_breakdown": total_production,
+                    "total_production": round(total_production, 2),
+                    "production_breakdown": production_breakdown,
+                    "consumption_breakdown": consumption_breakdown,
+                    "data_timestamp": data_timestamp,
+                    "updated_at": updated_at,
                     "last_updated": datetime.now(timezone.utc),
-                    "source": f"ElectricityMaps API - Real UAE Grid Data (Zone: {self.electricitymaps_zone})"
+                    "source": f"ElectricityMaps API - Real UAE Grid Data (Updated: {updated_at[:16] if updated_at else 'N/A'})"
                 }
                 
-                logger.info(f"✅ Retrieved REAL energy data from ElectricityMaps for UAE: {total_consumption} MW consumption, {renewable_percentage:.1f}% renewable")
+                logger.info(f"✅ Retrieved REAL energy data from ElectricityMaps for UAE: {total_consumption} MW consumption, {renewable_percentage:.1f}% renewable, {carbon_intensity} gCO2eq/kWh")
                 return result
                 
         except Exception as e:
