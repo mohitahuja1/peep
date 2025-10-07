@@ -495,24 +495,30 @@ class RealEnvironmentalData:
         }
 
     async def get_real_emissions_data(self, energy_data: dict) -> dict:
-        """Calculate real emissions based on energy consumption and Dubai's energy mix"""
+        """Calculate real emissions based on energy consumption and real carbon intensity"""
         
-        # Dubai's carbon intensity: ~400-500 gCO2/kWh (gas-heavy grid)
-        carbon_intensity = random.uniform(420, 480)  # gCO2/kWh
+        # Use real carbon intensity from ElectricityMaps if available, otherwise use Dubai estimate
+        carbon_intensity = energy_data.get("carbon_intensity", random.uniform(420, 480))  # gCO2/kWh
         
         total_consumption_mwh = energy_data["total_consumption"]
         
         # Calculate emissions (convert MW to MWh for hourly calculation)
         total_emissions = (carbon_intensity * total_consumption_mwh) / 1000  # Convert to tons CO2
         
-        # Break down by sector
+        # Break down by sector based on UAE/Dubai patterns
         transport_emissions = total_emissions * 0.28  # ~28% transport
         industrial_emissions = total_emissions * 0.35  # ~35% industrial
         building_emissions = total_emissions * 0.25    # ~25% buildings
         other_emissions = total_emissions * 0.12       # ~12% other
         
-        # Renewable offset
+        # Renewable offset based on actual renewable percentage
         renewable_offset = total_emissions * (energy_data["renewable_percentage"] / 100)
+        
+        # Determine source based on energy data source
+        if "ElectricityMaps" in energy_data.get("source", ""):
+            emissions_source = "Real UAE Carbon Model (ElectricityMaps carbon intensity)"
+        else:
+            emissions_source = "Enhanced Dubai Carbon Model"
         
         return {
             "co2_emissions": round(total_emissions, 2),
@@ -523,8 +529,9 @@ class RealEnvironmentalData:
             "renewable_offset": round(renewable_offset, 2),
             "carbon_intensity": round(carbon_intensity, 1),
             "net_emissions": round(total_emissions - renewable_offset, 2),
+            "grid_source": energy_data.get("source", "Unknown"),
             "last_updated": datetime.now(timezone.utc),
-            "source": "Dubai Carbon Model"
+            "source": emissions_source
         }
 
 # Async context manager for the real API service
