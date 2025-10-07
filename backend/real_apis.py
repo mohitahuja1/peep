@@ -48,7 +48,7 @@ class RealEnvironmentalData:
             locations_url = "https://api.openaq.org/v3/locations"
             params = {
                 "coordinates": "25.2048,55.2708",
-                "radius": 100000,  # 100km radius
+                "radius": 25000,  # 25km radius (API maximum)
                 "limit": 10
             }
             headers = {"x-api-key": self.openaq_token}
