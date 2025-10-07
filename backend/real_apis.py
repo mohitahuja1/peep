@@ -4,7 +4,7 @@ import logging
 from datetime import datetime, timezone, timedelta
 from typing import List, Dict, Optional, Union
 import os
-from openaq import Client
+import openaq
 import random
 import math
 
