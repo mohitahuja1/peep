@@ -44,8 +44,8 @@ class RealEnvironmentalData:
                 logger.warning("No OpenAQ API key available, using fallback data")
                 return self._generate_fallback_aqi_data()
             
-            # Try to get real data from OpenAQ using direct API calls
-            url = "https://api.openaq.org/v2/measurements"
+            # Try to get real data from OpenAQ using API v3
+            url = "https://api.openaq.org/v3/measurements"
             params = {
                 "coordinates": "25.2048,55.2708",
                 "radius": 50000,
