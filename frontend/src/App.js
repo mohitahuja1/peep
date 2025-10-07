@@ -280,10 +280,11 @@ const Dashboard = () => {
 
         {/* Charts Tabs */}
         <Tabs defaultValue="overview" className="w-full">
-          <TabsList className="grid w-full grid-cols-5">
+          <TabsList className="grid w-full grid-cols-6">
             <TabsTrigger value="overview">Overview</TabsTrigger>
             <TabsTrigger value="temperature">Temperature</TabsTrigger>
             <TabsTrigger value="air-quality">Air Quality</TabsTrigger>
+            <TabsTrigger value="aqi-sources">AQI Sources</TabsTrigger>
             <TabsTrigger value="energy">Energy</TabsTrigger>
             <TabsTrigger value="emissions">Emissions</TabsTrigger>
           </TabsList>
