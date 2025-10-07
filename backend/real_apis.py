@@ -40,8 +40,8 @@ class RealEnvironmentalData:
     async def get_real_air_quality_data(self) -> dict:
         """Get real air quality data from OpenAQ for Dubai area"""
         try:
-            # Using synchronous OpenAQ client for now due to API limitations
-            client = Client(api_key=self.openaq_token)
+            # Using OpenAQ client
+            client = openaq.OpenAQ(api_key=self.openaq_token)
             
             # Get measurements for Dubai area (coordinates: 25.2048, 55.2708)
             measurements = client.measurements.get(
