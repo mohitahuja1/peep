@@ -1,38 +1,611 @@
-import { useEffect } from "react";
-import "@/App.css";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
-import axios from "axios";
+import React, { useState, useEffect } from 'react';
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import axios from 'axios';
+import { format, subDays } from 'date-fns';
+import { 
+  LineChart, 
+  Line, 
+  XAxis, 
+  YAxis, 
+  CartesianGrid, 
+  Tooltip, 
+  Legend, 
+  ResponsiveContainer,
+  AreaChart,
+  Area,
+  BarChart,
+  Bar,
+  PieChart,
+  Pie,
+  Cell,
+  ComposedChart
+} from 'recharts';
+import { 
+  Thermometer, 
+  Wind, 
+  Zap, 
+  Factory, 
+  TrendingUp, 
+  TrendingDown, 
+  Minus,
+  Calendar,
+  Download,
+  RefreshCw,
+  AlertTriangle,
+  Leaf
+} from 'lucide-react';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './components/ui/card';
+import { Button } from './components/ui/button';
+import { Badge } from './components/ui/badge';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from './components/ui/tabs';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './components/ui/select';
+import { Progress } from './components/ui/progress';
+import './App.css';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 
-const Home = () => {
-  const helloWorldApi = async () => {
+// Dashboard Component
+const Dashboard = () => {
+  const [dashboardStats, setDashboardStats] = useState(null);
+  const [temperatureData, setTemperatureData] = useState([]);
+  const [aqiData, setAqiData] = useState([]);
+  const [energyData, setEnergyData] = useState([]);
+  const [emissionsData, setEmissionsData] = useState([]);
+  const [timeRange, setTimeRange] = useState('30');
+  const [granularity, setGranularity] = useState('daily');
+  const [loading, setLoading] = useState(false);
+  const [lastUpdated, setLastUpdated] = useState(new Date());
+
+  // Fetch dashboard statistics
+  const fetchDashboardStats = async () => {
     try {
-      const response = await axios.get(`${API}/`);
-      console.log(response.data.message);
-    } catch (e) {
-      console.error(e, `errored out requesting / api`);
+      const response = await axios.get(`${API}/dashboard/stats`);
+      setDashboardStats(response.data);
+    } catch (error) {
+      console.error('Error fetching dashboard stats:', error);
     }
   };
 
+  // Fetch historical data
+  const fetchHistoricalData = async () => {
+    setLoading(true);
+    try {
+      const [tempRes, aqiRes, energyRes, emissionsRes] = await Promise.all([
+        axios.get(`${API}/temperature/historical?days=${timeRange}&granularity=${granularity}`),
+        axios.get(`${API}/aqi/historical?days=${timeRange}&granularity=${granularity}`),
+        axios.get(`${API}/energy/historical?days=${timeRange}&granularity=${granularity}`),
+        axios.get(`${API}/emissions/historical?days=${timeRange}&granularity=${granularity}`)
+      ]);
+
+      setTemperatureData(tempRes.data);
+      setAqiData(aqiRes.data);
+      setEnergyData(energyRes.data);
+      setEmissionsData(emissionsRes.data);
+      setLastUpdated(new Date());
+    } catch (error) {
+      console.error('Error fetching historical data:', error);
+    }
+    setLoading(false);
+  };
+
   useEffect(() => {
-    helloWorldApi();
-  }, []);
+    fetchDashboardStats();
+    fetchHistoricalData();
+    
+    // Auto-refresh every 5 minutes
+    const interval = setInterval(() => {
+      fetchDashboardStats();
+    }, 5 * 60 * 1000);
+
+    return () => clearInterval(interval);
+  }, [timeRange, granularity]);
+
+  // Helper function to get AQI color
+  const getAQIColor = (aqi) => {
+    if (aqi <= 50) return '#10B981'; // Green
+    if (aqi <= 100) return '#F59E0B'; // Yellow
+    if (aqi <= 150) return '#EF4444'; // Red
+    if (aqi <= 200) return '#8B5CF6'; // Purple
+    return '#7C2D12'; // Brown
+  };
+
+  // Helper function to get trend icon
+  const getTrendIcon = (trend) => {
+    if (trend === 'rising' || trend === 'worsening') return <TrendingUp className="w-4 h-4 text-red-500" />;
+    if (trend === 'falling' || trend === 'improving') return <TrendingDown className="w-4 h-4 text-green-500" />;
+    return <Minus className="w-4 h-4 text-gray-500" />;
+  };
+
+  // Format data for charts
+  const formatChartData = (data, key) => {
+    return data.map(item => ({
+      timestamp: format(new Date(item.timestamp), 'MMM dd'),
+      value: item[key],
+      ...item
+    }));
+  };
+
+  // Stats Cards Component
+  const StatsCards = () => {
+    if (!dashboardStats) return <div className="animate-pulse bg-gray-200 rounded h-24"></div>;
+
+    return (
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        {/* Temperature Card */}
+        <Card data-testid="temperature-card" className="border-l-4 border-l-orange-500">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Temperature</CardTitle>
+            <Thermometer className="h-4 w-4 text-orange-500" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{dashboardStats.current_temperature}°C</div>
+            <div className="flex items-center text-xs text-muted-foreground">
+              {getTrendIcon(dashboardStats.temperature_trend)}
+              <span className="ml-1">{dashboardStats.temperature_trend}</span>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* AQI Card */}
+        <Card data-testid="aqi-card" className="border-l-4" style={{ borderLeftColor: getAQIColor(dashboardStats.current_aqi) }}>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Air Quality</CardTitle>
+            <Wind className="h-4 w-4" style={{ color: getAQIColor(dashboardStats.current_aqi) }} />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{dashboardStats.current_aqi}</div>
+            <div className="flex items-center justify-between">
+              <Badge 
+                variant="outline" 
+                className="text-xs"
+                style={{ borderColor: getAQIColor(dashboardStats.current_aqi) }}
+              >
+                {dashboardStats.aqi_category}
+              </Badge>
+              <div className="flex items-center text-xs text-muted-foreground">
+                {getTrendIcon(dashboardStats.aqi_trend)}
+                <span className="ml-1">{dashboardStats.aqi_trend}</span>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Energy Card */}
+        <Card data-testid="energy-card" className="border-l-4 border-l-blue-500">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Energy Consumption</CardTitle>
+            <Zap className="h-4 w-4 text-blue-500" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{dashboardStats.energy_consumption_today.toLocaleString()} MW</div>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center text-xs text-muted-foreground">
+                <Leaf className="w-3 h-3 text-green-500 mr-1" />
+                {dashboardStats.renewable_percentage}% Renewable
+              </div>
+            </div>
+            <Progress value={dashboardStats.renewable_percentage} className="mt-2" />
+          </CardContent>
+        </Card>
+
+        {/* Emissions Card */}
+        <Card data-testid="emissions-card" className="border-l-4 border-l-red-500">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">CO₂ Emissions</CardTitle>
+            <Factory className="h-4 w-4 text-red-500" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{dashboardStats.emissions_today.toLocaleString()} tons</div>
+            <div className="text-xs text-muted-foreground">Today's total emissions</div>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  };
 
   return (
-    <div>
-      <header className="App-header">
-        <a
-          className="App-link"
-          href="https://emergent.sh"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <img src="https://avatars.githubusercontent.com/in/1201222?s=120&u=2686cf91179bbafbc7a71bfbc43004cf9ae1acea&v=4" />
-        </a>
-        <p className="mt-5">Building something incredible ~!</p>
-      </header>
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 p-6">
+      <div className="max-w-7xl mx-auto">
+        {/* Header */}
+        <div className="mb-8">
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-4xl font-bold text-slate-800 mb-2">Dubai Environmental Monitor</h1>
+              <p className="text-slate-600">Real-time environmental data and 5-year trends</p>
+            </div>
+            <div className="flex items-center space-x-4">
+              <div className="text-sm text-slate-600">
+                Last updated: {format(lastUpdated, 'HH:mm:ss')}
+              </div>
+              <Button 
+                data-testid="refresh-button"
+                onClick={() => {
+                  fetchDashboardStats();
+                  fetchHistoricalData();
+                }} 
+                variant="outline" 
+                size="sm"
+                disabled={loading}
+              >
+                <RefreshCw className={`w-4 h-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
+                Refresh
+              </Button>
+            </div>
+          </div>
+        </div>
+
+        {/* Stats Cards */}
+        <div className="mb-8">
+          <StatsCards />
+        </div>
+
+        {/* Controls */}
+        <div className="mb-6 flex flex-wrap gap-4">
+          <div className="flex items-center space-x-2">
+            <Calendar className="w-4 h-4 text-slate-600" />
+            <Select value={timeRange} onValueChange={setTimeRange}>
+              <SelectTrigger className="w-40">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="7">Last 7 days</SelectItem>
+                <SelectItem value="30">Last 30 days</SelectItem>
+                <SelectItem value="90">Last 3 months</SelectItem>
+                <SelectItem value="365">Last year</SelectItem>
+                <SelectItem value="1825">Last 5 years</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          
+          <Select value={granularity} onValueChange={setGranularity}>
+            <SelectTrigger className="w-32">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="hourly">Hourly</SelectItem>
+              <SelectItem value="daily">Daily</SelectItem>
+              <SelectItem value="weekly">Weekly</SelectItem>
+              <SelectItem value="monthly">Monthly</SelectItem>
+            </SelectContent>
+          </Select>
+          
+          <Button variant="outline" size="sm">
+            <Download className="w-4 h-4 mr-2" />
+            Export Data
+          </Button>
+        </div>
+
+        {/* Charts Tabs */}
+        <Tabs defaultValue="overview" className="w-full">
+          <TabsList className="grid w-full grid-cols-5">
+            <TabsTrigger value="overview">Overview</TabsTrigger>
+            <TabsTrigger value="temperature">Temperature</TabsTrigger>
+            <TabsTrigger value="air-quality">Air Quality</TabsTrigger>
+            <TabsTrigger value="energy">Energy</TabsTrigger>
+            <TabsTrigger value="emissions">Emissions</TabsTrigger>
+          </TabsList>
+
+          {/* Overview Tab */}
+          <TabsContent value="overview" className="space-y-6">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {/* Temperature & AQI Combined Chart */}
+              <Card>
+                <CardHeader>
+                  <CardTitle>Temperature & Air Quality Trends</CardTitle>
+                  <CardDescription>Daily temperature and AQI over time</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <ResponsiveContainer width="100%" height={300}>
+                    <ComposedChart data={formatChartData(temperatureData, 'temperature')}>
+                      <CartesianGrid strokeDasharray="3 3" />
+                      <XAxis dataKey="timestamp" />
+                      <YAxis yAxisId="temp" />
+                      <YAxis yAxisId="aqi" orientation="right" />
+                      <Tooltip />
+                      <Legend />
+                      <Area 
+                        yAxisId="temp"
+                        type="monotone" 
+                        dataKey="temperature" 
+                        stroke="#F97316" 
+                        fill="#FED7AA" 
+                        name="Temperature (°C)"
+                      />
+                      <Line 
+                        yAxisId="aqi"
+                        type="monotone" 
+                        dataKey="value" 
+                        stroke="#EF4444" 
+                        name="AQI"
+                        dot={false}
+                      />
+                    </ComposedChart>
+                  </ResponsiveContainer>
+                </CardContent>
+              </Card>
+
+              {/* Energy & Emissions Combined Chart */}
+              <Card>
+                <CardHeader>
+                  <CardTitle>Energy & Emissions Correlation</CardTitle>
+                  <CardDescription>Energy consumption vs CO₂ emissions</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <ResponsiveContainer width="100%" height={300}>
+                    <ComposedChart data={formatChartData(energyData, 'total_consumption')}>
+                      <CartesianGrid strokeDasharray="3 3" />
+                      <XAxis dataKey="timestamp" />
+                      <YAxis yAxisId="energy" />
+                      <YAxis yAxisId="emissions" orientation="right" />
+                      <Tooltip />
+                      <Legend />
+                      <Bar 
+                        yAxisId="energy"
+                        dataKey="total_consumption" 
+                        fill="#3B82F6" 
+                        name="Energy (MW)"
+                      />
+                      <Line 
+                        yAxisId="emissions"
+                        type="monotone" 
+                        dataKey="value" 
+                        stroke="#DC2626" 
+                        name="CO₂ Emissions (tons)"
+                        dot={false}
+                      />
+                    </ComposedChart>
+                  </ResponsiveContainer>
+                </CardContent>
+              </Card>
+            </div>
+          </TabsContent>
+
+          {/* Temperature Tab */}
+          <TabsContent value="temperature">
+            <Card>
+              <CardHeader>
+                <CardTitle>Temperature Analysis</CardTitle>
+                <CardDescription>Historical temperature data with humidity levels</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <ResponsiveContainer width="100%" height={400}>
+                  <LineChart data={formatChartData(temperatureData, 'temperature')}>
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis dataKey="timestamp" />
+                    <YAxis />
+                    <Tooltip />
+                    <Legend />
+                    <Line 
+                      type="monotone" 
+                      dataKey="temperature" 
+                      stroke="#F97316" 
+                      strokeWidth={2}
+                      name="Temperature (°C)"
+                    />
+                    <Line 
+                      type="monotone" 
+                      dataKey="feels_like" 
+                      stroke="#FB923C" 
+                      strokeDasharray="5 5"
+                      name="Feels Like (°C)"
+                    />
+                    <Line 
+                      type="monotone" 
+                      dataKey="humidity" 
+                      stroke="#06B6D4" 
+                      name="Humidity (%)"
+                    />
+                  </LineChart>
+                </ResponsiveContainer>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* Air Quality Tab */}
+          <TabsContent value="air-quality">
+            <div className="space-y-6">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Air Quality Index (AQI)</CardTitle>
+                  <CardDescription>AQI trends and pollutant levels</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <ResponsiveContainer width="100%" height={300}>
+                    <AreaChart data={formatChartData(aqiData, 'aqi')}>
+                      <CartesianGrid strokeDasharray="3 3" />
+                      <XAxis dataKey="timestamp" />
+                      <YAxis />
+                      <Tooltip />
+                      <Area 
+                        type="monotone" 
+                        dataKey="aqi" 
+                        stroke="#EF4444" 
+                        fill="#FEE2E2" 
+                        name="AQI"
+                      />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                </CardContent>
+              </Card>
+              
+              <Card>
+                <CardHeader>
+                  <CardTitle>Pollutant Breakdown</CardTitle>
+                  <CardDescription>Individual pollutant concentrations</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <ResponsiveContainer width="100%" height={300}>
+                    <LineChart data={formatChartData(aqiData, 'pm25')}>
+                      <CartesianGrid strokeDasharray="3 3" />
+                      <XAxis dataKey="timestamp" />
+                      <YAxis />
+                      <Tooltip />
+                      <Legend />
+                      <Line type="monotone" dataKey="pm25" stroke="#DC2626" name="PM2.5" />
+                      <Line type="monotone" dataKey="pm10" stroke="#F59E0B" name="PM10" />
+                      <Line type="monotone" dataKey="no2" stroke="#7C3AED" name="NO₂" />
+                      <Line type="monotone" dataKey="o3" stroke="#059669" name="O₃" />
+                    </LineChart>
+                  </ResponsiveContainer>
+                </CardContent>
+              </Card>
+            </div>
+          </TabsContent>
+
+          {/* Energy Tab */}
+          <TabsContent value="energy">
+            <div className="space-y-6">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Energy Consumption Trends</CardTitle>
+                  <CardDescription>Total energy consumption over time</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <ResponsiveContainer width="100%" height={300}>
+                    <AreaChart data={formatChartData(energyData, 'total_consumption')}>
+                      <CartesianGrid strokeDasharray="3 3" />
+                      <XAxis dataKey="timestamp" />
+                      <YAxis />
+                      <Tooltip />
+                      <Area 
+                        type="monotone" 
+                        dataKey="total_consumption" 
+                        stroke="#3B82F6" 
+                        fill="#DBEAFE" 
+                        name="Total Consumption (MW)"
+                      />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                </CardContent>
+              </Card>
+
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Energy by Sector</CardTitle>
+                    <CardDescription>Breakdown by usage type</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <ResponsiveContainer width="100%" height={250}>
+                      <BarChart data={formatChartData(energyData.slice(-7), 'residential')}>
+                        <CartesianGrid strokeDasharray="3 3" />
+                        <XAxis dataKey="timestamp" />
+                        <YAxis />
+                        <Tooltip />
+                        <Legend />
+                        <Bar dataKey="residential" stackId="a" fill="#10B981" name="Residential" />
+                        <Bar dataKey="commercial" stackId="a" fill="#3B82F6" name="Commercial" />
+                        <Bar dataKey="industrial" stackId="a" fill="#F59E0B" name="Industrial" />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Renewable Energy Share</CardTitle>
+                    <CardDescription>Percentage of renewable energy</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <ResponsiveContainer width="100%" height={250}>
+                      <LineChart data={formatChartData(energyData, 'renewable_percentage')}>
+                        <CartesianGrid strokeDasharray="3 3" />
+                        <XAxis dataKey="timestamp" />
+                        <YAxis />
+                        <Tooltip />
+                        <Line 
+                          type="monotone" 
+                          dataKey="renewable_percentage" 
+                          stroke="#10B981" 
+                          strokeWidth={3}
+                          name="Renewable %"
+                        />
+                      </LineChart>
+                    </ResponsiveContainer>
+                  </CardContent>
+                </Card>
+              </div>
+            </div>
+          </TabsContent>
+
+          {/* Emissions Tab */}
+          <TabsContent value="emissions">
+            <div className="space-y-6">
+              <Card>
+                <CardHeader>
+                  <CardTitle>CO₂ Emissions Trends</CardTitle>
+                  <CardDescription>Total carbon emissions over time</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <ResponsiveContainer width="100%" height={300}>
+                    <AreaChart data={formatChartData(emissionsData, 'co2_emissions')}>
+                      <CartesianGrid strokeDasharray="3 3" />
+                      <XAxis dataKey="timestamp" />
+                      <YAxis />
+                      <Tooltip />
+                      <Area 
+                        type="monotone" 
+                        dataKey="co2_emissions" 
+                        stroke="#DC2626" 
+                        fill="#FEE2E2" 
+                        name="CO₂ Emissions (tons)"
+                      />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                </CardContent>
+              </Card>
+
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Emissions by Source</CardTitle>
+                    <CardDescription>Breakdown by emission source</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <ResponsiveContainer width="100%" height={250}>
+                      <BarChart data={formatChartData(emissionsData.slice(-7), 'transport_emissions')}>
+                        <CartesianGrid strokeDasharray="3 3" />
+                        <XAxis dataKey="timestamp" />
+                        <YAxis />
+                        <Tooltip />
+                        <Legend />
+                        <Bar dataKey="transport_emissions" stackId="a" fill="#DC2626" name="Transport" />
+                        <Bar dataKey="industrial_emissions" stackId="a" fill="#F59E0B" name="Industrial" />
+                        <Bar dataKey="building_emissions" stackId="a" fill="#8B5CF6" name="Buildings" />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Renewable Energy Impact</CardTitle>
+                    <CardDescription>CO₂ offset by renewable sources</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <ResponsiveContainer width="100%" height={250}>
+                      <AreaChart data={formatChartData(emissionsData, 'renewable_offset')}>
+                        <CartesianGrid strokeDasharray="3 3" />
+                        <XAxis dataKey="timestamp" />
+                        <YAxis />
+                        <Tooltip />
+                        <Area 
+                          type="monotone" 
+                          dataKey="renewable_offset" 
+                          stroke="#10B981" 
+                          fill="#D1FAE5" 
+                          name="CO₂ Offset (tons)"
+                        />
+                      </AreaChart>
+                    </ResponsiveContainer>
+                  </CardContent>
+                </Card>
+              </div>
+            </div>
+          </TabsContent>
+        </Tabs>
+      </div>
     </div>
   );
 };
@@ -42,9 +615,7 @@ function App() {
     <div className="App">
       <BrowserRouter>
         <Routes>
-          <Route path="/" element={<Home />}>
-            <Route index element={<Home />} />
-          </Route>
+          <Route path="/" element={<Dashboard />} />
         </Routes>
       </BrowserRouter>
     </div>
