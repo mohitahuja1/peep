@@ -38,111 +38,115 @@ class RealEnvironmentalData:
             logger.info("Real API clients disconnected")
 
     async def get_real_air_quality_data(self) -> dict:
-        """Get real air quality data from OpenAQ for Dubai area"""
+        """Get real air quality data from OpenAQ v3 API for Dubai area"""
         try:
             if not self.openaq_token:
                 logger.warning("No OpenAQ API key available, using fallback data")
                 return self._generate_fallback_aqi_data()
             
-            # First, get locations near Dubai using v3 API
-            locations_url = "https://api.openaq.org/v3/locations"
+            # Use the correct OpenAQ v3 API structure
+            base_url = "https://api.openaq.org/v3"
+            headers = {"x-api-key": self.openaq_token}
+            
+            # Get locations near Dubai coordinates
+            locations_url = f"{base_url}/locations"
             params = {
                 "coordinates": "25.2048,55.2708",
-                "radius": 25000,  # 25km radius (API maximum)
-                "limit": 10
+                "radius": 25000,  # 25km radius 
+                "limit": 5,
+                "sort_order": "desc"
             }
-            headers = {"x-api-key": self.openaq_token}
             
             async with self.session.get(locations_url, params=params, headers=headers) as response:
                 if response.status != 200:
-                    logger.warning(f"OpenAQ locations API returned status {response.status}, using fallback data")
+                    error_text = await response.text()
+                    logger.warning(f"OpenAQ locations API returned status {response.status}: {error_text}")
                     return self._generate_fallback_aqi_data()
                 
                 locations_data = await response.json()
                 locations = locations_data.get("results", [])
                 
                 if not locations:
-                    logger.warning("No OpenAQ locations found near Dubai, using fallback data") 
+                    logger.warning("No OpenAQ locations found near Dubai")
                     return self._generate_fallback_aqi_data()
                 
-                # Try to get latest measurements from the first location
-                location_id = locations[0].get("id")
-                if not location_id:
-                    logger.warning("No valid location ID found, using fallback data")
-                    return self._generate_fallback_aqi_data()
+                logger.info(f"Found {len(locations)} OpenAQ locations near Dubai")
                 
-                # Get sensors for this location to understand available parameters
-                sensors_url = f"https://api.openaq.org/v3/locations/{location_id}/sensors"
+                # Get the latest measurements for the first location
+                location = locations[0]
+                location_id = location.get("id")
+                location_name = location.get("name", "Dubai Area")
                 
-                async with self.session.get(sensors_url, headers=headers) as sensors_response:
-                    if sensors_response.status != 200:
-                        logger.warning(f"OpenAQ sensors API returned status {sensors_response.status}, using fallback data")
+                # Get latest measurements for this location
+                latest_url = f"{base_url}/locations/{location_id}/latest"
+                
+                async with self.session.get(latest_url, headers=headers) as latest_response:
+                    if latest_response.status != 200:
+                        logger.warning(f"OpenAQ latest measurements returned status {latest_response.status}")
                         return self._generate_fallback_aqi_data()
                     
-                    sensors_data = await sensors_response.json()
-                    sensors = sensors_data.get("results", [])
+                    latest_data = await latest_response.json()
+                    measurements = latest_data.get("results", [])
                     
-                    if not sensors:
-                        logger.warning("No sensors found for location, using fallback data")
+                    if not measurements:
+                        logger.warning(f"No latest measurements available for {location_name}")
                         return self._generate_fallback_aqi_data()
                     
-                    # Process sensors to get air quality parameters
+                    # Process real measurements
                     latest_by_parameter = {}
-                    air_quality_params = ['pm25', 'pm10', 'no2', 'so2', 'o3', 'co']
                     
-                    for sensor in sensors:
-                        param_info = sensor.get("parameter", {})
-                        param_name = param_info.get("name", "").lower()
+                    for measurement in measurements:
+                        # Extract parameter information
+                        parameter = measurement.get("parameter", {})
+                        param_name = parameter.get("name", "").lower()
+                        param_units = parameter.get("units", "")
                         
-                        # Only process air quality parameters
-                        if param_name in air_quality_params:
-                            # Get latest measurement for this sensor
-                            sensor_id = sensor.get("id")
-                            if sensor_id:
-                                measurements_url = f"https://api.openaq.org/v3/sensors/{sensor_id}/measurements"
-                                measurement_params = {
-                                    "limit": 1,
-                                    "sort": "desc"
+                        # Get measurement value and datetime
+                        value = measurement.get("value")
+                        datetime_info = measurement.get("datetime", {})
+                        
+                        if value is not None and datetime_info:
+                            try:
+                                measurement_date = datetime.fromisoformat(
+                                    datetime_info.get("utc", "").replace("Z", "+00:00")
+                                )
+                                
+                                latest_by_parameter[param_name] = {
+                                    'value': float(value),
+                                    'unit': param_units,
+                                    'date': measurement_date,
+                                    'location': location_name
                                 }
                                 
-                                async with self.session.get(measurements_url, params=measurement_params, headers=headers) as meas_response:
-                                    if meas_response.status == 200:
-                                        meas_data = await meas_response.json()
-                                        measurements = meas_data.get("results", [])
-                                        
-                                        if measurements:
-                                            measurement = measurements[0]
-                                            value = measurement.get("value")
-                                            
-                                            if value is not None:
-                                                measurement_date = datetime.fromisoformat(
-                                                    measurement.get("datetime", {}).get("utc", "").replace("Z", "+00:00")
-                                                )
-                                                
-                                                latest_by_parameter[param_name] = {
-                                                    'value': value,
-                                                    'unit': param_info.get("units", ""),
-                                                    'date': measurement_date,
-                                                    'location': locations[0].get("name", "Dubai")
-                                                }
+                            except (ValueError, TypeError) as e:
+                                logger.warning(f"Error parsing measurement data for {param_name}: {e}")
+                                continue
                     
                     if not latest_by_parameter:
-                        logger.warning("No air quality parameter measurements found, using fallback data with real location info")
+                        logger.warning("No valid parameter measurements found")
                         fallback_data = self._generate_fallback_aqi_data()
-                        fallback_data["source"] = f"Fallback Data (OpenAQ location: {locations[0].get('name', 'Dubai')})"
+                        fallback_data["source"] = f"Fallback Data (OpenAQ location found: {location_name})"
                         return fallback_data
                     
                     # Calculate AQI from real measurements
                     aqi_data = self._calculate_aqi_from_measurements(latest_by_parameter)
-                    aqi_data["source"] = f"OpenAQ API v3 (Real Data from {locations[0].get('name', 'Dubai')})"
+                    aqi_data["source"] = f"OpenAQ API v3 - Real Data from {location_name}"
+                    aqi_data["location"] = location_name
+                    aqi_data["parameters_found"] = list(latest_by_parameter.keys())
                     
-                    logger.info(f"Retrieved real air quality data with {len(latest_by_parameter)} parameters from {locations[0].get('name')}")
+                    logger.info(f"✅ Retrieved REAL air quality data with {len(latest_by_parameter)} parameters from {location_name}")
+                    logger.info(f"Parameters: {list(latest_by_parameter.keys())}")
+                    
                     return aqi_data
             
         except Exception as e:
             logger.error(f"Error fetching real air quality data: {e}")
+            import traceback
+            logger.error(f"Full traceback: {traceback.format_exc()}")
             # Fall back to realistic mock data
-            return self._generate_fallback_aqi_data()
+            fallback_data = self._generate_fallback_aqi_data()
+            fallback_data["source"] = f"Fallback Data (OpenAQ API Error: {str(e)})"
+            return fallback_data
     
     def _calculate_aqi_from_measurements(self, measurements: dict) -> dict:
         """Calculate AQI from real measurements using US EPA standard"""
