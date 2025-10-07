@@ -77,50 +77,86 @@ class RealEnvironmentalData:
                 location_id = location.get("id")
                 location_name = location.get("name", "Dubai Area")
                 
-                # Get latest measurements for this location
-                latest_url = f"{base_url}/locations/{location_id}/latest"
+                # First get sensors to understand parameters
+                sensors_url = f"{base_url}/locations/{location_id}/sensors"
                 
-                async with self.session.get(latest_url, headers=headers) as latest_response:
-                    if latest_response.status != 200:
-                        logger.warning(f"OpenAQ latest measurements returned status {latest_response.status}")
+                async with self.session.get(sensors_url, headers=headers) as sensors_response:
+                    if sensors_response.status != 200:
+                        logger.warning(f"OpenAQ sensors API returned status {sensors_response.status}")
                         return self._generate_fallback_aqi_data()
                     
-                    latest_data = await latest_response.json()
-                    measurements = latest_data.get("results", [])
+                    sensors_data = await sensors_response.json()
+                    sensors = sensors_data.get("results", [])
                     
-                    if not measurements:
-                        logger.warning(f"No latest measurements available for {location_name}")
+                    if not sensors:
+                        logger.warning(f"No sensors found for {location_name}")
                         return self._generate_fallback_aqi_data()
                     
-                    # Process real measurements
-                    latest_by_parameter = {}
+                    # Create sensor ID to parameter mapping
+                    sensor_params = {}
+                    air_quality_params = ['pm25', 'pm10', 'no2', 'so2', 'o3', 'co']
                     
-                    for measurement in measurements:
-                        # Extract parameter information
-                        parameter = measurement.get("parameter", {})
+                    for sensor in sensors:
+                        sensor_id = sensor.get("id")
+                        parameter = sensor.get("parameter", {})
                         param_name = parameter.get("name", "").lower()
                         param_units = parameter.get("units", "")
                         
-                        # Get measurement value and datetime
-                        value = measurement.get("value")
-                        datetime_info = measurement.get("datetime", {})
+                        if param_name in air_quality_params and sensor_id:
+                            sensor_params[sensor_id] = {
+                                'name': param_name,
+                                'units': param_units
+                            }
+                    
+                    if not sensor_params:
+                        logger.warning(f"No air quality sensors found for {location_name}")
+                        fallback_data = self._generate_fallback_aqi_data()
+                        fallback_data["source"] = f"Fallback Data (No AQ sensors at {location_name})"
+                        return fallback_data
+                    
+                    # Get latest measurements for this location
+                    latest_url = f"{base_url}/locations/{location_id}/latest"
+                    
+                    async with self.session.get(latest_url, headers=headers) as latest_response:
+                        if latest_response.status != 200:
+                            logger.warning(f"OpenAQ latest measurements returned status {latest_response.status}")
+                            return self._generate_fallback_aqi_data()
                         
-                        if value is not None and datetime_info:
-                            try:
-                                measurement_date = datetime.fromisoformat(
-                                    datetime_info.get("utc", "").replace("Z", "+00:00")
-                                )
-                                
-                                latest_by_parameter[param_name] = {
-                                    'value': float(value),
-                                    'unit': param_units,
-                                    'date': measurement_date,
-                                    'location': location_name
-                                }
-                                
-                            except (ValueError, TypeError) as e:
-                                logger.warning(f"Error parsing measurement data for {param_name}: {e}")
-                                continue
+                        latest_data = await latest_response.json()
+                        measurements = latest_data.get("results", [])
+                        
+                        if not measurements:
+                            logger.warning(f"No latest measurements available for {location_name}")
+                            return self._generate_fallback_aqi_data()
+                        
+                        # Process real measurements using sensor parameter mapping
+                        latest_by_parameter = {}
+                        
+                        for measurement in measurements:
+                            sensor_id = measurement.get("sensorsId")
+                            value = measurement.get("value")
+                            datetime_info = measurement.get("datetime", {})
+                            
+                            if sensor_id in sensor_params and value is not None and datetime_info:
+                                try:
+                                    measurement_date = datetime.fromisoformat(
+                                        datetime_info.get("utc", "").replace("Z", "+00:00")
+                                    )
+                                    
+                                    param_info = sensor_params[sensor_id]
+                                    param_name = param_info['name']
+                                    
+                                    latest_by_parameter[param_name] = {
+                                        'value': float(value),
+                                        'unit': param_info['units'],
+                                        'date': measurement_date,
+                                        'location': location_name,
+                                        'sensor_id': sensor_id
+                                    }
+                                    
+                                except (ValueError, TypeError) as e:
+                                    logger.warning(f"Error parsing measurement data for sensor {sensor_id}: {e}")
+                                    continue
                     
                     if not latest_by_parameter:
                         logger.warning("No valid parameter measurements found")
