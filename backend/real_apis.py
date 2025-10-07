@@ -41,7 +41,7 @@ class RealEnvironmentalData:
         """Get real air quality data from OpenAQ for Dubai area"""
         try:
             # Using OpenAQ client
-            client = openaq.OpenAQ(api_key=self.openaq_token)
+            client = OpenAQ(api_key=self.openaq_token)
             
             # Get measurements for Dubai area (coordinates: 25.2048, 55.2708)
             measurements = client.measurements.get(
