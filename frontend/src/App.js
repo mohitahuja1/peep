@@ -621,21 +621,38 @@ const Dashboard = () => {
           {/* Energy Tab */}
           <TabsContent value="energy">
             <div className="space-y-6">
-              {/* Data Source Warning */}
-              <Card className="border-blue-200 bg-blue-50">
-                <CardContent className="pt-4">
-                  <div className="flex items-center space-x-2">
-                    <AlertTriangle className="h-5 w-5 text-blue-600" />
-                    <div>
-                      <p className="font-medium text-blue-800">Enhanced Energy Model</p>
-                      <p className="text-sm text-blue-600">
-                        Based on actual DEWA (Dubai Electricity & Water Authority) consumption patterns and grid data.
-                        Real-time asset-level data requires DEWA partnership access.
-                      </p>
+              {/* Data Source Status */}
+              {dashboardStats?.data_sources?.energy?.includes('ElectricityMaps') ? (
+                <Card className="border-green-200 bg-green-50">
+                  <CardContent className="pt-4">
+                    <div className="flex items-center space-x-2">
+                      <Leaf className="h-5 w-5 text-green-600" />
+                      <div>
+                        <p className="font-medium text-green-800">Real UAE Grid Data Active</p>
+                        <p className="text-sm text-green-600">
+                          Live energy consumption and generation data from ElectricityMaps API for United Arab Emirates national grid.
+                          Source: {dashboardStats?.data_sources?.energy}
+                        </p>
+                      </div>
                     </div>
-                  </div>
-                </CardContent>
-              </Card>
+                  </CardContent>
+                </Card>
+              ) : (
+                <Card className="border-blue-200 bg-blue-50">
+                  <CardContent className="pt-4">
+                    <div className="flex items-center space-x-2">
+                      <AlertTriangle className="h-5 w-5 text-blue-600" />
+                      <div>
+                        <p className="font-medium text-blue-800">Enhanced Energy Model</p>
+                        <p className="text-sm text-blue-600">
+                          Based on actual DEWA (Dubai Electricity & Water Authority) consumption patterns.
+                          Source: {dashboardStats?.data_sources?.energy}
+                        </p>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
 
               <Card>
                 <CardHeader>
