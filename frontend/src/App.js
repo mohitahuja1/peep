@@ -621,10 +621,26 @@ const Dashboard = () => {
           {/* Energy Tab */}
           <TabsContent value="energy">
             <div className="space-y-6">
+              {/* Data Source Warning */}
+              <Card className="border-blue-200 bg-blue-50">
+                <CardContent className="pt-4">
+                  <div className="flex items-center space-x-2">
+                    <AlertTriangle className="h-5 w-5 text-blue-600" />
+                    <div>
+                      <p className="font-medium text-blue-800">Enhanced Energy Model</p>
+                      <p className="text-sm text-blue-600">
+                        Based on actual DEWA (Dubai Electricity & Water Authority) consumption patterns and grid data.
+                        Real-time asset-level data requires DEWA partnership access.
+                      </p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
               <Card>
                 <CardHeader>
-                  <CardTitle>Energy Consumption Trends</CardTitle>
-                  <CardDescription>Total energy consumption over time</CardDescription>
+                  <CardTitle>Dubai Energy Consumption by DEWA Grid</CardTitle>
+                  <CardDescription>Total energy consumption across Dubai's electrical grid - Source: Enhanced DEWA Model</CardDescription>
                 </CardHeader>
                 <CardContent>
                   <ResponsiveContainer width="100%" height={300}>
@@ -648,8 +664,8 @@ const Dashboard = () => {
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 <Card>
                   <CardHeader>
-                    <CardTitle>Energy by Sector</CardTitle>
-                    <CardDescription>Breakdown by usage type</CardDescription>
+                    <CardTitle>Energy by Major Sectors</CardTitle>
+                    <CardDescription>DEWA sectoral consumption breakdown</CardDescription>
                   </CardHeader>
                   <CardContent>
                     <ResponsiveContainer width="100%" height={250}>
@@ -659,9 +675,9 @@ const Dashboard = () => {
                         <YAxis />
                         <Tooltip />
                         <Legend />
-                        <Bar dataKey="residential" stackId="a" fill="#10B981" name="Residential" />
-                        <Bar dataKey="commercial" stackId="a" fill="#3B82F6" name="Commercial" />
-                        <Bar dataKey="industrial" stackId="a" fill="#F59E0B" name="Industrial" />
+                        <Bar dataKey="residential" stackId="a" fill="#10B981" name="Residential (42%)" />
+                        <Bar dataKey="commercial" stackId="a" fill="#3B82F6" name="Commercial (33%)" />
+                        <Bar dataKey="industrial" stackId="a" fill="#F59E0B" name="Industrial (25%)" />
                       </BarChart>
                     </ResponsiveContainer>
                   </CardContent>
@@ -669,8 +685,8 @@ const Dashboard = () => {
 
                 <Card>
                   <CardHeader>
-                    <CardTitle>Renewable Energy Share</CardTitle>
-                    <CardDescription>Percentage of renewable energy</CardDescription>
+                    <CardTitle>Dubai's Renewable Energy Progress</CardTitle>
+                    <CardDescription>Progress toward Dubai Clean Energy Strategy 2050</CardDescription>
                   </CardHeader>
                   <CardContent>
                     <ResponsiveContainer width="100%" height={250}>
@@ -684,13 +700,78 @@ const Dashboard = () => {
                           dataKey="renewable_percentage" 
                           stroke="#10B981" 
                           strokeWidth={3}
-                          name="Renewable %"
+                          name="Renewable % (Target: 75% by 2050)"
                         />
                       </LineChart>
                     </ResponsiveContainer>
                   </CardContent>
                 </Card>
               </div>
+
+              {/* Granular Energy Sources */}
+              <Card>
+                <CardHeader>
+                  <CardTitle>Dubai Energy Generation Assets & Companies</CardTitle>
+                  <CardDescription>Detailed breakdown by generation facility and operator</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    {/* Major Power Plants */}
+                    <div>
+                      <h3 className="font-semibold mb-4">Major Power Generation Facilities</h3>
+                      <div className="space-y-3">
+                        <div className="border rounded-lg p-3">
+                          <h4 className="font-medium text-blue-600">DEWA Jebel Ali Power Plant</h4>
+                          <p className="text-sm text-gray-600">Capacity: ~9,000 MW (Gas-fired)</p>
+                          <p className="text-xs text-gray-500">Primary baseload generation</p>
+                        </div>
+                        <div className="border rounded-lg p-3">
+                          <h4 className="font-medium text-green-600">Mohammed bin Rashid Al Maktoum Solar Park</h4>
+                          <p className="text-sm text-gray-600">Planned: 5,000 MW by 2030 (Currently ~1,600 MW)</p>
+                          <p className="text-xs text-gray-500">World's largest single-site solar park</p>
+                        </div>
+                        <div className="border rounded-lg p-3">
+                          <h4 className="font-medium text-purple-600">Hassyan Clean Coal Plant</h4>
+                          <p className="text-sm text-gray-600">Capacity: 2,400 MW (Clean Coal)</p>
+                          <p className="text-xs text-gray-500">Advanced emission controls</p>
+                        </div>
+                        <div className="border rounded-lg p-3">
+                          <h4 className="font-medium text-cyan-600">DEWA Distributed Solar</h4>
+                          <p className="text-sm text-gray-600">Rooftop solar program (Shams Dubai)</p>
+                          <p className="text-xs text-gray-500">Net metering for residential/commercial</p>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Energy Companies */}
+                    <div>
+                      <h3 className="font-semibold mb-4">Key Energy Sector Players</h3>
+                      <div className="space-y-3">
+                        <div className="border rounded-lg p-3">
+                          <h4 className="font-medium">DEWA (Dubai Electricity & Water Authority)</h4>
+                          <p className="text-sm text-gray-600">Primary utility serving Dubai</p>
+                          <p className="text-xs text-gray-500">Owns generation, transmission, distribution</p>
+                        </div>
+                        <div className="border rounded-lg p-3">
+                          <h4 className="font-medium">ACWA Power</h4>
+                          <p className="text-sm text-gray-600">Solar park development partner</p>
+                          <p className="text-xs text-gray-500">Independent power producer</p>
+                        </div>
+                        <div className="border rounded-lg p-3">
+                          <h4 className="font-medium">Masdar</h4>
+                          <p className="text-sm text-gray-600">Renewable energy development</p>
+                          <p className="text-xs text-gray-500">Clean energy initiatives</p>
+                        </div>
+                        <div className="border rounded-lg p-3">
+                          <h4 className="font-medium">Emirates Nuclear Energy Corporation</h4>
+                          <p className="text-sm text-gray-600">Barakah Nuclear Power Plant</p>
+                          <p className="text-xs text-gray-500">Supplies ~25% of UAE's electricity</p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
             </div>
           </TabsContent>
 
