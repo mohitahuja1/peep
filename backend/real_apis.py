@@ -40,40 +40,53 @@ class RealEnvironmentalData:
     async def get_real_air_quality_data(self) -> dict:
         """Get real air quality data from OpenAQ for Dubai area"""
         try:
-            # Using OpenAQ client
-            client = OpenAQ(api_key=self.openaq_token)
-            
-            # Get measurements for Dubai area (coordinates: 25.2048, 55.2708)
-            measurements = client.measurements.get(
-                coordinates=[25.2048, 55.2708],
-                radius=50000,  # 50km radius
-                limit=100,
-                order_by="datetime",
-                sort="desc"
-            )
-            
-            if not measurements.results:
-                # If no real data, fall back to realistic mock data
-                logger.warning("No OpenAQ data available, using fallback data")
+            if not self.openaq_token:
+                logger.warning("No OpenAQ API key available, using fallback data")
                 return self._generate_fallback_aqi_data()
             
-            # Process real measurements
-            latest_by_parameter = {}
-            for measurement in measurements.results:
-                param = measurement.parameter.lower()
-                if param not in latest_by_parameter or measurement.date.utc > latest_by_parameter[param]['date']:
-                    latest_by_parameter[param] = {
-                        'value': measurement.value,
-                        'unit': measurement.unit,
-                        'date': measurement.date.utc,
-                        'location': measurement.location
-                    }
+            # Try to get real data from OpenAQ using direct API calls
+            url = "https://api.openaq.org/v2/measurements"
+            params = {
+                "coordinates": "25.2048,55.2708",
+                "radius": 50000,
+                "limit": 100,
+                "order_by": "datetime",
+                "sort": "desc"
+            }
+            headers = {"x-api-key": self.openaq_token}
             
-            # Calculate AQI from real measurements
-            aqi_data = self._calculate_aqi_from_measurements(latest_by_parameter)
-            
-            logger.info(f"Retrieved real air quality data with {len(latest_by_parameter)} parameters")
-            return aqi_data
+            async with self.session.get(url, params=params, headers=headers) as response:
+                if response.status != 200:
+                    logger.warning(f"OpenAQ API returned status {response.status}, using fallback data")
+                    return self._generate_fallback_aqi_data()
+                
+                data = await response.json()
+                measurements = data.get("results", [])
+                
+                if not measurements:
+                    logger.warning("No OpenAQ measurements available, using fallback data")
+                    return self._generate_fallback_aqi_data()
+                
+                # Process real measurements
+                latest_by_parameter = {}
+                for measurement in measurements:
+                    param = measurement.get("parameter", "").lower()
+                    measurement_date = datetime.fromisoformat(measurement.get("date", {}).get("utc", "").replace("Z", "+00:00"))
+                    
+                    if param not in latest_by_parameter or measurement_date > latest_by_parameter[param]['date']:
+                        latest_by_parameter[param] = {
+                            'value': measurement.get("value", 0),
+                            'unit': measurement.get("unit", ""),
+                            'date': measurement_date,
+                            'location': measurement.get("location", "Dubai")
+                        }
+                
+                # Calculate AQI from real measurements
+                aqi_data = self._calculate_aqi_from_measurements(latest_by_parameter)
+                aqi_data["source"] = "OpenAQ API (Real Data)"
+                
+                logger.info(f"Retrieved real air quality data with {len(latest_by_parameter)} parameters")
+                return aqi_data
             
         except Exception as e:
             logger.error(f"Error fetching real air quality data: {e}")
