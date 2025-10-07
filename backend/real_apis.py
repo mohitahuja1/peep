@@ -71,43 +71,66 @@ class RealEnvironmentalData:
                     logger.warning("No valid location ID found, using fallback data")
                     return self._generate_fallback_aqi_data()
                 
-                # Get latest measurements for this location
-                latest_url = f"https://api.openaq.org/v3/locations/{location_id}/latest"
+                # Get sensors for this location to understand available parameters
+                sensors_url = f"https://api.openaq.org/v3/locations/{location_id}/sensors"
                 
-                async with self.session.get(latest_url, headers=headers) as latest_response:
-                    if latest_response.status != 200:
-                        logger.warning(f"OpenAQ latest measurements returned status {latest_response.status}, using fallback data")
+                async with self.session.get(sensors_url, headers=headers) as sensors_response:
+                    if sensors_response.status != 200:
+                        logger.warning(f"OpenAQ sensors API returned status {sensors_response.status}, using fallback data")
                         return self._generate_fallback_aqi_data()
                     
-                    latest_data = await latest_response.json()
-                    measurements = latest_data.get("results", [])
+                    sensors_data = await sensors_response.json()
+                    sensors = sensors_data.get("results", [])
                     
-                    if not measurements:
-                        logger.warning("No latest measurements available, using fallback data")
+                    if not sensors:
+                        logger.warning("No sensors found for location, using fallback data")
                         return self._generate_fallback_aqi_data()
                     
-                    # Process real measurements from OpenAQ v3 format
+                    # Process sensors to get air quality parameters
                     latest_by_parameter = {}
-                    for measurement in measurements:
-                        param = measurement.get("parameter", {}).get("name", "").lower()
-                        value = measurement.get("value")
-                        unit = measurement.get("parameter", {}).get("units", "")
+                    air_quality_params = ['pm25', 'pm10', 'no2', 'so2', 'o3', 'co']
+                    
+                    for sensor in sensors:
+                        param_info = sensor.get("parameter", {})
+                        param_name = param_info.get("name", "").lower()
                         
-                        if param and value is not None:
-                            measurement_date = datetime.fromisoformat(
-                                measurement.get("datetime", {}).get("utc", "").replace("Z", "+00:00")
-                            )
-                            
-                            latest_by_parameter[param] = {
-                                'value': value,
-                                'unit': unit,
-                                'date': measurement_date,
-                                'location': locations[0].get("name", "Dubai")
-                            }
+                        # Only process air quality parameters
+                        if param_name in air_quality_params:
+                            # Get latest measurement for this sensor
+                            sensor_id = sensor.get("id")
+                            if sensor_id:
+                                measurements_url = f"https://api.openaq.org/v3/sensors/{sensor_id}/measurements"
+                                measurement_params = {
+                                    "limit": 1,
+                                    "sort": "desc"
+                                }
+                                
+                                async with self.session.get(measurements_url, params=measurement_params, headers=headers) as meas_response:
+                                    if meas_response.status == 200:
+                                        meas_data = await meas_response.json()
+                                        measurements = meas_data.get("results", [])
+                                        
+                                        if measurements:
+                                            measurement = measurements[0]
+                                            value = measurement.get("value")
+                                            
+                                            if value is not None:
+                                                measurement_date = datetime.fromisoformat(
+                                                    measurement.get("datetime", {}).get("utc", "").replace("Z", "+00:00")
+                                                )
+                                                
+                                                latest_by_parameter[param_name] = {
+                                                    'value': value,
+                                                    'unit': param_info.get("units", ""),
+                                                    'date': measurement_date,
+                                                    'location': locations[0].get("name", "Dubai")
+                                                }
                     
                     if not latest_by_parameter:
-                        logger.warning("No valid parameter measurements found, using fallback data")
-                        return self._generate_fallback_aqi_data()
+                        logger.warning("No air quality parameter measurements found, using fallback data with real location info")
+                        fallback_data = self._generate_fallback_aqi_data()
+                        fallback_data["source"] = f"Fallback Data (OpenAQ location: {locations[0].get('name', 'Dubai')})"
+                        return fallback_data
                     
                     # Calculate AQI from real measurements
                     aqi_data = self._calculate_aqi_from_measurements(latest_by_parameter)
