@@ -411,10 +411,28 @@ const Dashboard = () => {
           {/* Air Quality Tab */}
           <TabsContent value="air-quality">
             <div className="space-y-6">
+              {/* Data Source Warning */}
+              {dashboardStats?.data_sources?.air_quality?.includes('Fallback') && (
+                <Card className="border-orange-200 bg-orange-50">
+                  <CardContent className="pt-4">
+                    <div className="flex items-center space-x-2">
+                      <AlertTriangle className="h-5 w-5 text-orange-600" />
+                      <div>
+                        <p className="font-medium text-orange-800">Limited Real Data Available</p>
+                        <p className="text-sm text-orange-600">
+                          Using enhanced Dubai air quality models. Real-time sensor data may be limited in this region.
+                          Source: {dashboardStats?.data_sources?.air_quality}
+                        </p>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+              
               <Card>
                 <CardHeader>
                   <CardTitle>Air Quality Index (AQI)</CardTitle>
-                  <CardDescription>AQI trends and pollutant levels</CardDescription>
+                  <CardDescription>AQI trends and pollutant levels - {dashboardStats?.data_sources?.air_quality}</CardDescription>
                 </CardHeader>
                 <CardContent>
                   <ResponsiveContainer width="100%" height={300}>
@@ -438,7 +456,7 @@ const Dashboard = () => {
               <Card>
                 <CardHeader>
                   <CardTitle>Pollutant Breakdown</CardTitle>
-                  <CardDescription>Individual pollutant concentrations</CardDescription>
+                  <CardDescription>Individual pollutant concentrations (μg/m³)</CardDescription>
                 </CardHeader>
                 <CardContent>
                   <ResponsiveContainer width="100%" height={300}>
@@ -448,14 +466,155 @@ const Dashboard = () => {
                       <YAxis />
                       <Tooltip />
                       <Legend />
-                      <Line type="monotone" dataKey="pm25" stroke="#DC2626" name="PM2.5" />
-                      <Line type="monotone" dataKey="pm10" stroke="#F59E0B" name="PM10" />
-                      <Line type="monotone" dataKey="no2" stroke="#7C3AED" name="NO₂" />
-                      <Line type="monotone" dataKey="o3" stroke="#059669" name="O₃" />
+                      <Line type="monotone" dataKey="pm25" stroke="#DC2626" name="PM2.5 (μg/m³)" />
+                      <Line type="monotone" dataKey="pm10" stroke="#F59E0B" name="PM10 (μg/m³)" />
+                      <Line type="monotone" dataKey="no2" stroke="#7C3AED" name="NO₂ (μg/m³)" />
+                      <Line type="monotone" dataKey="o3" stroke="#059669" name="O₃ (μg/m³)" />
                     </LineChart>
                   </ResponsiveContainer>
                 </CardContent>
               </Card>
+            </div>
+          </TabsContent>
+
+          {/* AQI Sources Tab - New */}
+          <TabsContent value="aqi-sources">
+            <div className="space-y-6">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Air Quality Index Sources Analysis</CardTitle>
+                  <CardDescription>Understanding what drives Dubai's air quality levels</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    {/* Primary Sources */}
+                    <div className="space-y-4">
+                      <h3 className="text-lg font-semibold">Primary AQI Contributors in Dubai</h3>
+                      <div className="space-y-3">
+                        <div className="flex justify-between items-center p-3 bg-red-50 rounded-lg">
+                          <div>
+                            <span className="font-medium">Vehicle Emissions</span>
+                            <p className="text-sm text-gray-600">Traffic, heavy vehicles, diesel engines</p>
+                          </div>
+                          <span className="text-red-600 font-bold">35-45%</span>
+                        </div>
+                        <div className="flex justify-between items-center p-3 bg-orange-50 rounded-lg">
+                          <div>
+                            <span className="font-medium">Industrial Activities</span>
+                            <p className="text-sm text-gray-600">Manufacturing, petrochemicals, cement</p>
+                          </div>
+                          <span className="text-orange-600 font-bold">25-30%</span>
+                        </div>
+                        <div className="flex justify-between items-center p-3 bg-yellow-50 rounded-lg">
+                          <div>
+                            <span className="font-medium">Construction & Dust</span>
+                            <p className="text-sm text-gray-600">Building activities, road dust, sandstorms</p>
+                          </div>
+                          <span className="text-yellow-600 font-bold">20-25%</span>
+                        </div>
+                        <div className="flex justify-between items-center p-3 bg-blue-50 rounded-lg">
+                          <div>
+                            <span className="font-medium">Power Generation</span>
+                            <p className="text-sm text-gray-600">Gas-fired power plants, district cooling</p>
+                          </div>
+                          <span className="text-blue-600 font-bold">10-15%</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Seasonal Patterns */}
+                    <div className="space-y-4">
+                      <h3 className="text-lg font-semibold">Seasonal AQI Patterns</h3>
+                      <div className="space-y-3">
+                        <div className="p-3 border rounded-lg">
+                          <h4 className="font-medium text-red-600">Summer (Jun-Sep)</h4>
+                          <p className="text-sm text-gray-600 mb-2">Highest AQI levels (80-150)</p>
+                          <ul className="text-xs text-gray-500 space-y-1">
+                            <li>• Increased dust due to dry conditions</li>
+                            <li>• Higher AC usage → more power generation</li>
+                            <li>• Thermal inversions trap pollutants</li>
+                          </ul>
+                        </div>
+                        <div className="p-3 border rounded-lg">
+                          <h4 className="font-medium text-green-600">Winter (Dec-Feb)</h4>
+                          <p className="text-sm text-gray-600 mb-2">Lowest AQI levels (40-90)</p>
+                          <ul className="text-xs text-gray-500 space-y-1">
+                            <li>• Lower AC demand</li>
+                            <li>• Better air circulation</li>
+                            <li>• Reduced dust storms</li>
+                          </ul>
+                        </div>
+                        <div className="p-3 border rounded-lg">
+                          <h4 className="font-medium text-orange-600">Transition (Mar-May, Oct-Nov)</h4>
+                          <p className="text-sm text-gray-600 mb-2">Moderate AQI (50-120)</p>
+                          <ul className="text-xs text-gray-500 space-y-1">
+                            <li>• Sandstorm season (spring)</li>
+                            <li>• Variable wind patterns</li>
+                          </ul>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                {/* Daily Patterns */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Daily AQI Patterns</CardTitle>
+                    <CardDescription>How air quality changes throughout the day</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-3">
+                      <div className="flex justify-between items-center p-2 bg-red-50 rounded">
+                        <span className="font-medium">Rush Hours (7-9 AM, 5-7 PM)</span>
+                        <span className="text-red-600">Peak AQI</span>
+                      </div>
+                      <div className="flex justify-between items-center p-2 bg-yellow-50 rounded">
+                        <span className="font-medium">Midday (11 AM - 3 PM)</span>
+                        <span className="text-yellow-600">Moderate AQI</span>
+                      </div>
+                      <div className="flex justify-between items-center p-2 bg-green-50 rounded">
+                        <span className="font-medium">Early Morning (4-6 AM)</span>
+                        <span className="text-green-600">Lowest AQI</span>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Mitigation Efforts */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Dubai's Air Quality Initiatives</CardTitle>
+                    <CardDescription>Government efforts to improve air quality</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-2">
+                      <div className="text-sm">
+                        <span className="font-medium">• Dubai Clean Energy Strategy 2050</span>
+                        <p className="text-gray-600 ml-2">75% clean energy by 2050</p>
+                      </div>
+                      <div className="text-sm">
+                        <span className="font-medium">• Electric Vehicle Initiative</span>
+                        <p className="text-gray-600 ml-2">10% of vehicles electric by 2030</p>
+                      </div>
+                      <div className="text-sm">
+                        <span className="font-medium">• Green Building Regulations</span>
+                        <p className="text-gray-600 ml-2">Mandatory green standards for new buildings</p>
+                      </div>
+                      <div className="text-sm">
+                        <span className="font-medium">• Public Transport Expansion</span>
+                        <p className="text-gray-600 ml-2">Metro, tram, and bus network growth</p>
+                      </div>
+                      <div className="text-sm">
+                        <span className="font-medium">• Industrial Emission Controls</span>
+                        <p className="text-gray-600 ml-2">Stricter standards for industries</p>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
             </div>
           </TabsContent>
 
