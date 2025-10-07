@@ -245,7 +245,7 @@ class DubaiEnvironmentalAPITester:
     def test_invalid_endpoints(self):
         """Test invalid endpoints return proper error codes"""
         invalid_tests = [
-            ("Invalid Endpoint", "GET", "nonexistent", 404),
+            ("Invalid Endpoint", "GET", "nonexistent", 404, None),
             ("Invalid Granularity", "GET", "temperature/historical", 422, {"days": 30, "granularity": "invalid"}),
             ("Invalid Days Range", "GET", "temperature/historical", 422, {"days": 10000, "granularity": "daily"})
         ]
