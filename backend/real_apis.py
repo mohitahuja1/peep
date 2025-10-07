@@ -15,6 +15,9 @@ class RealEnvironmentalData:
     
     def __init__(self):
         self.openaq_token = os.environ.get('OPENAQ_TOKEN')
+        self.electricitymaps_token = os.environ.get('ELECTRICITYMAPS_TOKEN', '').strip()
+        self.electricitymaps_base = os.environ.get('ELECTRICITYMAPS_BASE', 'https://api.electricitymap.org')
+        self.electricitymaps_zone = os.environ.get('ELECTRICITYMAPS_ZONE', 'AE')
         self.session: Optional[aiohttp.ClientSession] = None
         
     async def __aenter__(self):
