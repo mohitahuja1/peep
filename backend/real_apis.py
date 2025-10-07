@@ -398,7 +398,11 @@ class RealEnvironmentalData:
                     error_text = await response.text()
                     logger.warning(f"ElectricityMaps API returned status {response.status}: {error_text}")
                     enhanced_data = self._generate_enhanced_energy_data()
-                    enhanced_data["source"] = f"Enhanced Dubai Energy Model (ElectricityMaps API Error: {response.status})"
+                    
+                    if response.status == 401:
+                        enhanced_data["source"] = "Enhanced Dubai Energy Model (ElectricityMaps: UAE zone access requires Pro subscription)"
+                    else:
+                        enhanced_data["source"] = f"Enhanced Dubai Energy Model (ElectricityMaps API Error: {response.status})"
                     return enhanced_data
                 
                 data = await response.json()
