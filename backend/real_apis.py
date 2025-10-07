@@ -380,10 +380,79 @@ class RealEnvironmentalData:
         }
 
     async def get_real_energy_data(self) -> dict:
-        """Get real energy consumption data - using realistic patterns for now"""
-        # Note: ElectricityMap requires paid API key for UAE data
-        # For now, using enhanced realistic data based on actual Dubai patterns
-        return self._generate_enhanced_energy_data()
+        """Get real energy consumption data from ElectricityMap for UAE"""
+        try:
+            if not self.electricitymaps_token:
+                logger.warning("No ElectricityMaps API key available, using enhanced model")
+                enhanced_data = self._generate_enhanced_energy_data()
+                enhanced_data["source"] = "Enhanced Dubai Energy Model (ElectricityMaps token required for real data)"
+                return enhanced_data
+            
+            headers = {"auth-token": self.electricitymaps_token}
+            
+            # Get current energy data for UAE
+            current_url = f"{self.electricitymaps_base}/v3/state/{self.electricitymaps_zone}"
+            
+            async with self.session.get(current_url, headers=headers) as response:
+                if response.status != 200:
+                    error_text = await response.text()
+                    logger.warning(f"ElectricityMaps API returned status {response.status}: {error_text}")
+                    enhanced_data = self._generate_enhanced_energy_data()
+                    enhanced_data["source"] = f"Enhanced Dubai Energy Model (ElectricityMaps API Error: {response.status})"
+                    return enhanced_data
+                
+                data = await response.json()
+                
+                # Extract real energy data from ElectricityMaps response
+                total_consumption = data.get("consumption", 0)  # MW
+                total_production = data.get("production", {})
+                
+                # Calculate renewable percentage from production breakdown
+                renewable_sources = ["solar", "wind", "hydro", "nuclear", "geothermal", "biomass"]
+                renewable_production = sum(total_production.get(source, 0) for source in renewable_sources)
+                total_production_value = sum(total_production.values()) if total_production else 1
+                renewable_percentage = (renewable_production / total_production_value * 100) if total_production_value > 0 else 0
+                
+                # Get carbon intensity
+                carbon_intensity = data.get("carbonIntensity", 450)  # gCO2eq/kWh
+                
+                # Extract production by source
+                gas_generation = total_production.get("gas", 0)
+                solar_generation = total_production.get("solar", 0)
+                nuclear_generation = total_production.get("nuclear", 0)
+                oil_generation = total_production.get("oil", 0)
+                
+                # Calculate sectoral breakdown (estimated based on UAE patterns)
+                residential = total_consumption * 0.42  # 42% residential
+                commercial = total_consumption * 0.33   # 33% commercial
+                industrial = total_consumption * 0.25   # 25% industrial
+                
+                result = {
+                    "total_consumption": round(total_consumption, 2),
+                    "renewable_percentage": round(renewable_percentage, 2),
+                    "peak_demand": round(total_consumption * 1.15, 2),  # Estimated peak
+                    "residential": round(residential, 2),
+                    "commercial": round(commercial, 2),
+                    "industrial": round(industrial, 2),
+                    "gas_generation": round(gas_generation, 2),
+                    "solar_generation": round(solar_generation, 2),
+                    "nuclear_generation": round(nuclear_generation, 2),
+                    "oil_generation": round(oil_generation, 2),
+                    "carbon_intensity": round(carbon_intensity, 1),
+                    "total_production": round(total_production_value, 2),
+                    "production_breakdown": total_production,
+                    "last_updated": datetime.now(timezone.utc),
+                    "source": f"ElectricityMaps API - Real UAE Grid Data (Zone: {self.electricitymaps_zone})"
+                }
+                
+                logger.info(f"✅ Retrieved REAL energy data from ElectricityMaps for UAE: {total_consumption} MW consumption, {renewable_percentage:.1f}% renewable")
+                return result
+                
+        except Exception as e:
+            logger.error(f"Error fetching real energy data from ElectricityMaps: {e}")
+            enhanced_data = self._generate_enhanced_energy_data()
+            enhanced_data["source"] = f"Enhanced Dubai Energy Model (ElectricityMaps API Exception: {str(e)})"
+            return enhanced_data
     
     def _generate_enhanced_energy_data(self) -> dict:
         """Generate enhanced energy data based on real Dubai consumption patterns"""
