@@ -300,7 +300,10 @@ const Dashboard = () => {
                 </CardHeader>
                 <CardContent>
                   <ResponsiveContainer width="100%" height={300}>
-                    <ComposedChart data={formatChartData(temperatureData, 'temperature')}>
+                    <ComposedChart data={formatChartData(temperatureData, 'temperature').map((tempItem, index) => ({
+                      ...tempItem,
+                      aqi: aqiData[index]?.aqi || 0
+                    }))}>
                       <CartesianGrid strokeDasharray="3 3" />
                       <XAxis dataKey="timestamp" />
                       <YAxis yAxisId="temp" />
@@ -318,7 +321,7 @@ const Dashboard = () => {
                       <Line 
                         yAxisId="aqi"
                         type="monotone" 
-                        dataKey="value" 
+                        dataKey="aqi" 
                         stroke="#EF4444" 
                         name="AQI"
                         dot={false}
