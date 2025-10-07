@@ -117,10 +117,12 @@ const Dashboard = () => {
     return <Minus className="w-4 h-4 text-gray-500" />;
   };
 
-  // Format data for charts
+  // Format data for charts with better date formatting
   const formatChartData = (data, key) => {
     return data.map(item => ({
-      timestamp: format(new Date(item.timestamp), 'MMM dd'),
+      timestamp: format(new Date(item.timestamp), timeRange === '7' ? 'MMM dd HH:mm' : 
+                        timeRange === '30' ? 'MMM dd' : 
+                        timeRange === '365' ? 'MMM yyyy' : 'MMM dd'),
       value: item[key],
       ...item
     }));
