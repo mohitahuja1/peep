@@ -1,0 +1,84 @@
+{
+  "power_generation": {
+    "description": "Emission factors for electricity generation by source (gCO2eq/kWh)",
+    "sources": {
+      "natural_gas": 490,
+      "coal": 820,
+      "oil": 778,
+      "nuclear": 12,
+      "solar": 45,
+      "wind": 11,
+      "hydro": 24,
+      "geothermal": 38,
+      "biomass": 230
+    },
+    "reference": "IPCC 2014 AR5, lifecycle emissions"
+  },
+  "transport": {
+    "description": "Emission factors for transport fuels (gCO2eq/km or gCO2eq/L)",
+    "fuels": {
+      "gasoline": {
+        "per_liter": 2310,
+        "per_km_car": 120
+      },
+      "diesel": {
+        "per_liter": 2680,
+        "per_km_truck": 280
+      },
+      "aviation_fuel": {
+        "per_liter": 2560
+      }
+    },
+    "reference": "EPA 2023 emission factors"
+  },
+  "industry": {
+    "description": "Emission factors for industrial processes (gCO2eq/unit)",
+    "processes": {
+      "cement_production": {
+        "per_tonne_cement": 820000,
+        "description": "Process emissions from limestone calcination"
+      },
+      "steel_production": {
+        "per_tonne_steel": 2100000,
+        "description": "Integrated steel mill emissions"
+      },
+      "aluminum_production": {
+        "per_tonne_aluminum": 11500000,
+        "description": "Primary aluminum smelting"
+      }
+    },
+    "reference": "IPCC 2006 Guidelines for National GHG Inventories"
+  },
+  "buildings": {
+    "description": "Emission factors for building energy use (gCO2eq/kWh or gCO2eq/m3)",
+    "sources": {
+      "natural_gas_heating": {
+        "per_kwh": 202,
+        "per_m3": 1980
+      },
+      "district_cooling": {
+        "per_kwh_cooling": 580,
+        "description": "Dubai district cooling typical grid intensity"
+      }
+    },
+    "reference": "UAE National Inventory Report 2023"
+  },
+  "waste": {
+    "description": "Emission factors for waste management (gCO2eq/tonne)",
+    "processes": {
+      "landfill_methane": {
+        "per_tonne_waste": 460000,
+        "description": "Methane emissions from landfilled organic waste"
+      },
+      "wastewater_treatment": {
+        "per_tonne_bod": 1200000,
+        "description": "Methane and N2O from wastewater treatment"
+      },
+      "waste_incineration": {
+        "per_tonne_waste": 580000,
+        "description": "CO2 from fossil carbon in waste"
+      }
+    },
+    "reference": "IPCC 2019 Refinement, Waste Chapter"
+  }
+}
