@@ -1,0 +1,64 @@
+# Dubai Climate Dashboard Configuration
+
+city:
+  name: "Dubai"
+  timezone: "Asia/Dubai"
+  coordinates:
+    latitude: 25.2048
+    longitude: 55.2708
+  country_code: "AE"
+  electricitymaps_zone: "AE"
+
+# Real-time Policy Configuration
+realtime_policy:
+  require_realtime: true  # When true, dashboard hides any metric with method != direct
+  max_freshness_minutes:
+    weather: 120      # 2 hours max staleness for weather data
+    aqi: 180         # 3 hours max staleness for air quality data  
+    power: 60        # 1 hour max staleness for power/grid data
+    transport: 1440  # 24 hours (if/when direct transport APIs available)
+    industry: 1440   # 24 hours (if/when direct industry APIs available)
+    buildings: 1440  # 24 hours (if/when direct buildings APIs available)
+    waste: 1440      # 24 hours (if/when direct waste APIs available)
+
+# API Configuration
+apis:
+  openaq:
+    base_url: "https://api.openaq.org/v3"
+    timeout_seconds: 30
+    max_retries: 3
+    search_radius_km: 25
+  
+  electricitymaps:
+    base_url: "https://api.electricitymap.org/v3"
+    timeout_seconds: 30
+    max_retries: 3
+  
+  openmeteo:
+    base_url: "https://api.open-meteo.com/v1"
+    timeout_seconds: 30
+    max_retries: 3
+
+# Data Quality Thresholds
+quality_thresholds:
+  aqi:
+    min_sensors: 1        # Minimum number of sensors for high confidence
+    max_sensor_age_hours: 6
+  weather:
+    min_coverage_pct: 80  # Minimum data coverage for confidence
+  power:
+    min_coverage_pct: 95  # Power data should be nearly complete
+
+# Dashboard Display
+dashboard:
+  title: "Dubai Climate Dashboard"
+  subtitle: "Real-time environmental monitoring with data provenance"
+  refresh_seconds: 300  # Auto-refresh every 5 minutes
+  show_confidence: true
+  show_provenance: true
+
+# Data Pipeline
+pipeline:
+  default_backfill_days: 7
+  max_concurrent_requests: 5
+  cache_ttl_minutes: 15
