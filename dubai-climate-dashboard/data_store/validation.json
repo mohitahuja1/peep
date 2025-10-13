@@ -1,0 +1,76 @@
+{
+  "status": "policy_violations",
+  "require_realtime": true,
+  "latest_date": "2025-10-13",
+  "domains": {
+    "weather": {
+      "status": "no_data",
+      "method": null,
+      "freshness_sec": null,
+      "freshness_minutes": null,
+      "source": null,
+      "violations": [
+        "No data available for domain"
+      ]
+    },
+    "aqi": {
+      "status": "no_data",
+      "method": null,
+      "freshness_sec": null,
+      "freshness_minutes": null,
+      "source": null,
+      "violations": [
+        "No data available for domain"
+      ]
+    },
+    "power": {
+      "status": "ok",
+      "method": "direct",
+      "freshness_sec": 3187.0,
+      "freshness_minutes": 53.11666666666667,
+      "source": "electricitymaps",
+      "violations": []
+    },
+    "transport": {
+      "status": "no_data",
+      "method": null,
+      "freshness_sec": null,
+      "freshness_minutes": null,
+      "source": null,
+      "violations": [
+        "No method data available"
+      ]
+    },
+    "industry": {
+      "status": "no_data",
+      "method": null,
+      "freshness_sec": null,
+      "freshness_minutes": null,
+      "source": null,
+      "violations": [
+        "No method data available"
+      ]
+    },
+    "buildings": {
+      "status": "no_data",
+      "method": null,
+      "freshness_sec": null,
+      "freshness_minutes": null,
+      "source": null,
+      "violations": [
+        "No method data available"
+      ]
+    },
+    "waste": {
+      "status": "no_data",
+      "method": null,
+      "freshness_sec": null,
+      "freshness_minutes": null,
+      "source": null,
+      "violations": [
+        "No method data available"
+      ]
+    }
+  },
+  "validated_at": "2025-10-13T05:53:10.534342+00:00"
+}
