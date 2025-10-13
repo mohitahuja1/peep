@@ -1,0 +1,89 @@
+# Sector baseline data for Dubai (used for analysis only, not KPIs)
+# These are estimates and should not be displayed as real-time KPIs
+# unless replaced by direct API data sources
+
+transport:
+  description: "Dubai transport sector baseline estimates"
+  annual_emissions_ktco2: 8500  # Approximate annual transport emissions
+  vehicle_count: 2800000        # Registered vehicles in Dubai (2023)
+  daily_fuel_consumption:
+    gasoline_million_liters: 12.5
+    diesel_million_liters: 8.2
+  modal_split_percent:
+    private_car: 85
+    public_transport: 12
+    walking_cycling: 3
+  source: "Dubai RTA Strategic Plan 2030"
+  confidence: "medium"
+  method: "baseline"
+
+industry:
+  description: "Dubai industrial sector baseline estimates"
+  annual_emissions_ktco2: 12000
+  major_facilities:
+    - name: "ENOC Refinery"
+      capacity_bpd: 140000
+      estimated_annual_ktco2: 3500
+    - name: "DUBAL Aluminum"
+      capacity_ktpa: 1000
+      estimated_annual_ktco2: 2200
+    - name: "Dubai Industrial City"
+      estimated_annual_ktco2: 1800
+  industrial_zones:
+    - "Jebel Ali Free Zone (JAFZA)"
+    - "Dubai Industrial City"
+    - "Al Quoz Industrial Area"
+  source: "Dubai Industrial Strategy 2030"
+  confidence: "low"
+  method: "baseline"
+
+buildings:
+  description: "Dubai buildings sector baseline estimates"
+  annual_emissions_ktco2: 6800
+  building_stock:
+    residential_units: 580000
+    commercial_sqm_million: 45
+    average_cooling_load_kwh_sqm: 280
+  district_cooling:
+    capacity_rt: 1200000
+    annual_consumption_gwh: 8500
+  natural_gas_consumption:
+    residential_mcm: 850
+    commercial_mcm: 420
+  source: "DEWA Annual Report 2023"
+  confidence: "medium"
+  method: "baseline"
+
+waste:
+  description: "Dubai waste sector baseline estimates"
+  annual_emissions_ktco2: 1200
+  waste_generation:
+    total_annual_tonnes: 3200000
+    per_capita_kg_day: 2.1
+  waste_treatment:
+    landfill_percent: 75
+    recycling_percent: 20
+    incineration_percent: 5
+  major_facilities:
+    - name: "Al Warsan Landfill"
+      capacity_annual_tonnes: 2000000
+    - name: "Dubai Waste-to-Energy Plant"
+      capacity_annual_tonnes: 1900000
+      status: "planned"
+  source: "Dubai Municipality Waste Management Strategy"
+  confidence: "medium"
+  method: "baseline"
+
+# Metadata
+baseline_metadata:
+  last_updated: "2024-01-15"
+  currency: "USD"
+  units: "metric"
+  scope: "Dubai Emirate"
+  methodology: "Bottom-up estimation based on official statistics"
+  limitations:
+    - "Baselines are estimates and may not reflect real-time conditions"
+    - "Industrial emissions may be underestimated due to incomplete facility data"
+    - "Transport emissions based on fuel sales, not actual consumption patterns"
+  update_frequency: "Annual"
+  next_update: "2025-01-15"
